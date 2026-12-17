@@ -64,7 +64,12 @@
   const navH = () => $('.nav').offsetHeight;
   const scrollToEl = (el) => {
     if (!el) return;
-    if (lenis) { lenis.start(); lenis.scrollTo(el, { offset: el.id === 'top' ? 0 : -navH() + 1, duration: 1.2 }); }
+    if (lenis) {
+      lenis.start();
+      lenis.resize();
+      const y = el.id === 'top' ? 0 : el.getBoundingClientRect().top + window.scrollY - navH() + 1;
+      lenis.scrollTo(y, { duration: 1.2 });
+    }
     else el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   };
 
@@ -108,8 +113,11 @@
     if (a.dataset.filter && a.dataset.hold === 'true') return; // handled by tap-to-open
     e.preventDefault();
     if (!menu.hidden) setMenu(false);
-    if (a.dataset.filter) applyFilter(a.dataset.filter);
-    scrollToEl(el);
+    if (a.dataset.filter) {
+      applyFilter(a.dataset.filter);
+      // wait for the filtered layout and ScrollTrigger refresh to settle before measuring
+      requestAnimationFrame(() => requestAnimationFrame(() => scrollToEl(el)));
+    } else scrollToEl(el);
     history.replaceState(null, '', id === '#top' ? location.pathname : id);
   });
 
